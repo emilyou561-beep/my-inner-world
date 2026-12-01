@@ -12,7 +12,7 @@ import './style.css';
 // lamps coming on. Inside: exposed red brick, a concrete ceiling on black steel beams, a cognac
 // leather sectional, a fig tree in the window corner, warm lamps. Through a steel-and-glass
 // partition you can see into the bedroom.
-// Plan (metres, x east, z south): living room x 0..6.6, z 0..8.6, windows on the north and west;
+// Plan (metres, x east, z south): living room x 0..5.2, z 0..6.4, windows on the north (4 bays) and west (3 bays);
 // bathroom to the south-west, corridor in the middle, bedroom to the south-east.
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -27,18 +27,20 @@ app.innerHTML = `
   </aside>
   <button id="show" type="button" hidden>SHOW UI</button>`;
 
-const W = 6.6, L = 8.6, H = 5.2, T = 0.32;        // living room width, length, ceiling height, wall thickness
+const W = 5.2, L = 6.4, H = 3.9, T = 0.32;        // living room width, length, ceiling height, wall thickness
+const WEST_LEN = 3.9;                              // the west windows (three bays), brick beyond
 const GY = -8.6;                                    // street level: the loft is on the third floor
-const BX = 10.2, BZ = 13.4, CZ = 14.6;              // bedroom east wall, bedroom south wall, corridor end
+const BW = 2.6, PX = 3.9, BATHZ = L + 3.2;          // bathroom east wall, bedroom partition, bathroom south wall
+const BX = 8.4, BZ = L + 4.6, CZ = L + 5.8;         // bedroom east wall, bedroom south wall, corridor end
 
 // ---------------------------------------------------------------- renderer
 const DUSK = new THREE.Color(0x2b4aa0);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(DUSK, 0.0065);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 900);
-camera.position.set(4.25, 1.62, 7.6);
+camera.position.set(3.25, 1.62, 5.95);
 camera.rotation.order = 'YXZ';
-let yaw = 0.56, pitch = 0.02;
+let yaw = 0.5, pitch = 0.02;
 camera.rotation.set(pitch, yaw, 0);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
@@ -116,7 +118,7 @@ brick.onBeforeCompile = (sh) => {
   sh.fragmentShader = 'varying vec3 vWp;\nfloat bH(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }\nfloat bN(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(bH(i),bH(i+vec3(1,0,0)),f.x),mix(bH(i+vec3(0,1,0)),bH(i+vec3(1,1,0)),f.x),f.y),mix(mix(bH(i+vec3(0,0,1)),bH(i+vec3(1,0,1)),f.x),mix(bH(i+vec3(0,1,1)),bH(i+vec3(1,1,1)),f.x),f.y),f.z); }\n'
     + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
     float n = bN(vWp * 0.55) * 0.6 + bN(vWp * 1.7) * 0.4;
-    diffuseColor.rgb *= mix(0.72, 1.12, n) * mix(1.0, 0.78, smoothstep(3.0, 5.2, vWp.y)) * mix(0.9, 1.0, smoothstep(0.0, 0.5, vWp.y));`);
+    diffuseColor.rgb *= mix(0.72, 1.12, n) * mix(1.0, 0.78, smoothstep(2.4, 3.9, vWp.y)) * mix(0.9, 1.0, smoothstep(0.0, 0.5, vWp.y));`);
 };
 
 // Concrete: the project's scanned concrete, lighter for the polished floor, darker for the slab above.
@@ -224,33 +226,33 @@ function iBeam(x0: number, x1: number, z: number, along: 'x' | 'z' = 'x') {
     else bb(misc, z - w / 2, H - d + yy - h / 2, x0, z + w / 2, H - d + yy + h / 2, x1, steel);
   }
 }
-for (const z of [2.15, 4.3, 6.45]) iBeam(0, W, z);
-iBeam(8.6, BZ, 7.7, 'z');
+for (const z of [1.6, 3.2, 4.8]) iBeam(0, W, z);
+iBeam(L, BZ, 6.2, 'z');
 // galvanised duct along the brick wall, with hangers
-m(new THREE.CylinderGeometry(0.24, 0.24, CZ - 0.6, 24).rotateX(Math.PI / 2), galv, W - 0.55, H - 0.75, (CZ - 0.6) / 2 + 0.3, true);
-for (let z = 0.8; z < 8.4; z += 1.6) { bb(misc, W - 0.58, H - 0.5, z, W - 0.52, H, z + 0.04, steel); m(new THREE.TorusGeometry(0.25, 0.012, 6, 24), steel, W - 0.55, H - 0.75, z + 0.02); }
+m(new THREE.CylinderGeometry(0.15, 0.15, CZ - 0.6, 24).rotateX(Math.PI / 2), galv, W - 0.4, H - 0.32, (CZ - 0.6) / 2 + 0.3, true);
+for (let z = 0.8; z < CZ - 0.6; z += 1.6) { bb(misc, W - 0.42, H - 0.17, z, W - 0.38, H, z + 0.04, steel); m(new THREE.TorusGeometry(0.16, 0.01, 6, 24), steel, W - 0.4, H - 0.32, z + 0.02); }
 
 // brick walls (the window walls are glass; see below)
-bb(b, -T, -0.3, L - 2.0, 0, H, CZ, brick);                         // west wall south of the windows, past the bathroom
+bb(b, -T, -0.3, WEST_LEN, 0, H, CZ, brick);                         // west wall south of the windows, past the bathroom
 bb(b, W, -0.3, -T, W + T, H, L, brick);                            // living room east wall
-bb(b, 0, 0, L, 3.2, H, L + T, brick);                              // bathroom north wall
-bb(b, 3.2, 0, L, 3.2 + 0.16, H, 12.0, brick);                      // bathroom east wall (door cut below)
-bb(b, 3.2, 0, 12.0, 3.36, H, CZ, brick);                           // corridor west wall
-bb(b, 0, 0, 12.0, 3.2, H, 12.0 + T, brick);                        // bathroom south wall
-bb(b, 3.2, 0, CZ, 5.36, H, CZ + T, brick);                         // corridor end wall
-bb(b, 5.2, 0, BZ, BX + T, H, BZ + T, brick);                       // bedroom south wall
-bb(b, 5.2, 0, BZ - 0.01, 5.36, H, CZ, brick);                      // corridor east wall past the bedroom
+bb(b, 0, 0, L, BW, H, L + T, brick);                               // bathroom north wall
+bb(b, BW, 0, L, BW + 0.16, H, BATHZ, brick);                       // bathroom east wall
+bb(b, BW, 0, BATHZ, BW + 0.16, H, CZ, brick);                      // corridor west wall
+bb(b, 0, 0, BATHZ, BW, H, BATHZ + T, brick);                       // bathroom south wall
+bb(b, BW, 0, CZ, PX + 0.16, H, CZ + T, brick);                     // corridor end wall
+bb(b, PX, 0, BZ, BX + T, H, BZ + T, brick);                        // bedroom south wall
+bb(b, PX, 0, BZ - 0.01, PX + 0.16, H, CZ, brick);                  // corridor east wall past the bedroom
 bb(b, W, 0, L - 0.3, BX + T, H, L, brick);                         // bedroom north wall (outside wall)
 // building face below the windows, seen when looking down at the street
-bb(b, -T, GY, -T, 0, -0.3, L - 2.0, brick);
+bb(b, -T, GY, -T, 0, -0.3, WEST_LEN, brick);
 bb(b, -T, GY, -T, BX + T, -0.3, 0, brick);
 bb(b, -T - 0.05, -0.32, -T - 0.05, W + T, 0, 0, new THREE.MeshStandardMaterial({ color: 0x6b6863, roughness: 0.9 }));   // stone sill band
-bb(b, -T - 0.05, -0.32, 0, 0, 0, L - 2.0, new THREE.MeshStandardMaterial({ color: 0x6b6863, roughness: 0.9 }));
+bb(b, -T - 0.05, -0.32, 0, 0, 0, WEST_LEN, new THREE.MeshStandardMaterial({ color: 0x6b6863, roughness: 0.9 }));
 
 // bedroom east wall: brick with a tall segmental-arched window (cut with a shape hole)
-const ARCH = { z0: 10.0, z1: 12.4, y0: 0.55, y1: 3.5, rise: 0.45 };
+const ARCH = { z0: L + 1.3, z1: L + 3.3, y0: 0.5, y1: 2.65, rise: 0.4 };
 {
-  const s = new THREE.Shape(); s.moveTo(8.6, 0); s.lineTo(BZ, 0); s.lineTo(BZ, H); s.lineTo(8.6, H); s.lineTo(8.6, 0);
+  const s = new THREE.Shape(); s.moveTo(L, 0); s.lineTo(BZ, 0); s.lineTo(BZ, H); s.lineTo(L, H); s.lineTo(L, 0);
   const hole = new THREE.Path();
   const cz = (ARCH.z0 + ARCH.z1) / 2, half = (ARCH.z1 - ARCH.z0) / 2;
   const R = (half * half + ARCH.rise * ARCH.rise) / (2 * ARCH.rise), cy = ARCH.y1 + ARCH.rise - R, a0 = Math.asin(half / R);
@@ -283,13 +285,12 @@ const ARCH = { z0: 10.0, z1: 12.4, y0: 0.55, y1: 3.5, rise: 0.45 };
 // Floor-to-ceiling steel windows on the north and west: black mullions every 1.1 m, a transom
 // band, a fine glazing-bar grid, a cast-iron heating pipe along the floor.
 function windowWall(len: number, place: (a: number, b: number, y0: number, y1: number, depth: number) => void) {
-  const bays = Math.round(len / 1.1), bay = len / bays;
+  const bays = Math.round(len / 1.3), bay = len / bays;
   for (let i = 0; i <= bays; i++) place(i * bay - 0.04, i * bay + 0.04, 0, H, 0.14);               // mullions
-  for (const y of [0, 2.55, 3.85, H - 0.08]) place(0, len, y, y + 0.08, 0.12);                     // transoms
-  for (const y of [1.28, 3.2, 4.55]) place(0, len, y, y + 0.025, 0.05);                            // glazing bars
+  for (const y of [0, 2.4, H - 0.08]) place(0, len, y, y + 0.08, 0.12);                     // transoms
+  for (const y of [1.2, 3.15]) place(0, len, y, y + 0.025, 0.05);                            // glazing bars
   for (let i = 0; i < bays; i++) place(i * bay + bay / 2 - 0.0125, i * bay + bay / 2 + 0.0125, 0, H, 0.05);
 }
-const WEST_LEN = L - 2.0;
 windowWall(WEST_LEN, (a, c, y0, y1, d) => bb(misc, -d / 2, y0, a, d / 2, y1, c, steel));
 windowWall(W, (a, c, y0, y1, d) => bb(misc, a, y0, -d / 2, c, y1, d / 2, steel));
 bb(misc, -0.1, 0, -0.1, 0.1, H, 0.1, steel);                                    // corner post
@@ -300,45 +301,45 @@ m(new THREE.CylinderGeometry(0.035, 0.035, WEST_LEN, 10).rotateX(Math.PI / 2), p
 m(new THREE.CylinderGeometry(0.035, 0.035, W, 10).rotateZ(Math.PI / 2), pipe, W / 2, 0.14, 0.22);
 
 // ---------------------------------------------------------------- glass partition into the bedroom
-// North side (x 5.2..6.6, facing the living room) and west side (x = 5.2, along the corridor),
+// North side (x PX..W, facing the living room) and west side (x = PX, along the corridor),
 // black steel grid like the windows, with a glazed door.
 function partition(len: number, place: (a: number, c: number, y0: number, y1: number) => void, door?: [number, number]) {
   const n = Math.max(2, Math.round(len / 0.62)), bay = len / n;
   for (let i = 0; i <= n; i++) place(i * bay - 0.025, i * bay + 0.025, 0, H);
-  for (const y of [0, 0.95, 2.2, 3.4, 4.5, H - 0.05]) place(0, len, y, y + (y === 0 ? 0.06 : 0.035));
+  for (const y of [0, 0.95, 2.2, 3.05, H - 0.05]) place(0, len, y, y + (y === 0 ? 0.06 : 0.035));
   if (door) { place(door[0] - 0.03, door[0] + 0.03, 0, 2.2); place(door[1] - 0.03, door[1] + 0.03, 0, 2.2); }
 }
-partition(W - 5.2, (a, c, y0, y1) => bb(misc, 5.2 + a, y0, L - 0.03, 5.2 + c, y1, L + 0.03, steel));
-partition(BZ - L, (a, c, y0, y1) => bb(misc, 5.17, y0, L + a, 5.23, y1, L + c, steel), [1.0, 1.95]);
-m(new THREE.PlaneGeometry(W - 5.2, H), glass, (W + 5.2) / 2, H / 2, L, false);
-m(new THREE.PlaneGeometry(BZ - L, H).rotateY(Math.PI / 2), glass, 5.2, H / 2, (L + BZ) / 2, false);
-bb(misc, 5.12, 1.0, L + 1.06, 5.16, 1.25, L + 1.09, galv);                       // door pull
+partition(W - PX, (a, c, y0, y1) => bb(misc, PX + a, y0, L - 0.03, PX + c, y1, L + 0.03, steel));
+partition(BZ - L, (a, c, y0, y1) => bb(misc, PX - 0.03, y0, L + a, PX + 0.03, y1, L + c, steel), [1.0, 1.95]);
+m(new THREE.PlaneGeometry(W - PX, H), glass, (W + PX) / 2, H / 2, L, false);
+m(new THREE.PlaneGeometry(BZ - L, H).rotateY(Math.PI / 2), glass, PX, H / 2, (L + BZ) / 2, false);
+bb(misc, PX - 0.08, 1.0, L + 1.06, PX - 0.04, 1.25, L + 1.09, galv);                // door pull
 
 // doors: bathroom (black, closed) and the flat's front door at the end of the corridor
 const doorMat = new THREE.MeshStandardMaterial({ color: 0x1d1e1f, roughness: 0.6 });
-bb(misc, 3.18, 0, 10.0, 3.38, 2.25, 10.95, doorMat);
-bb(misc, 3.17, 1.0, 10.82, 3.15, 1.04, 10.88, galv);
-bb(misc, 3.7, 0, CZ - 0.02, 4.75, 2.3, CZ + 0.02, doorMat);
-m(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 8).rotateZ(Math.PI / 2), galv, 4.6, 1.05, CZ - 0.09);
+bb(misc, BW - 0.02, 0, L + 1.4, BW + 0.18, 2.25, L + 2.35, doorMat);
+bb(misc, BW + 0.18, 1.0, L + 2.22, BW + 0.21, 1.04, L + 2.28, galv);
+bb(misc, BW + 0.3, 0, CZ - 0.02, PX - 0.1, 2.3, CZ + 0.02, doorMat);
+m(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 8).rotateZ(Math.PI / 2), galv, PX - 0.25, 1.05, CZ - 0.09);
 // coat hooks, a bench and boots in the corridor
-for (let i = 0; i < 4; i++) bb(misc, 3.36, 1.75, 12.6 + i * 0.35, 3.44, 1.78, 12.63 + i * 0.35, steel);
-rbox(0.38, 0.06, 1.1, 0.02, wood, 3.56, 0.44, 13.3); bb(misc, 3.4, 0, 12.8, 3.7, 0.42, 12.85, steel); bb(misc, 3.4, 0, 13.75, 3.7, 0.42, 13.8, steel);
+for (let i = 0; i < 4; i++) bb(misc, BW + 0.16, 1.75, CZ - 2.0 + i * 0.35, BW + 0.24, 1.78, CZ - 1.97 + i * 0.35, steel);
+rbox(0.38, 0.06, 1.1, 0.02, wood, BW + 0.36, 0.44, CZ - 1.3); bb(misc, BW + 0.2, 0, CZ - 1.8, BW + 0.5, 0.42, CZ - 1.75, steel); bb(misc, BW + 0.2, 0, CZ - 0.85, BW + 0.5, 0.42, CZ - 0.8, steel);
 const coat = new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.95 });
-m(new THREE.CylinderGeometry(0.12, 0.24, 1.05, 12, 1, true), coat, 3.58, 1.25, 12.62).scale.set(0.6, 1, 1);
-m(new THREE.CylinderGeometry(0.1, 0.22, 0.9, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.95, side: THREE.DoubleSide }), 3.56, 1.32, 13.3).scale.set(0.6, 1, 1);
+m(new THREE.CylinderGeometry(0.12, 0.24, 1.05, 12, 1, true), coat, BW + 0.38, 1.25, CZ - 1.98).scale.set(0.6, 1, 1);
+m(new THREE.CylinderGeometry(0.1, 0.22, 0.9, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.95, side: THREE.DoubleSide }), BW + 0.36, 1.32, CZ - 1.3).scale.set(0.6, 1, 1);
 
 // ---------------------------------------------------------------- living room
-// cognac leather sectional: four seats along the west windows, a chaise returning along the north
+// white boucle sectional: three seats along the west windows, a chaise returning along the north
 const sofa = new THREE.Group(); scene.add(sofa);
 {
-  const X0 = 0.7, X1 = 1.72, Z0 = 1.72, Z1 = 5.95, CX = 3.55, CZ1 = 2.78;
+  const X0 = 0.7, X1 = 1.72, Z0 = 1.45, Z1 = 4.75, CX = 3.0, CZ1 = 2.5;
   rbox(X1 - X0, 0.26, Z1 - Z0, 0.04, leather, (X0 + X1) / 2, 0.19, (Z0 + Z1) / 2, sofa);              // plinth
   rbox(CX - X1 + 0.02, 0.26, CZ1 - Z0, 0.04, leather, (X1 + CX) / 2, 0.19, (Z0 + CZ1) / 2, sofa);
   bb(misc, X0 + 0.05, 0, Z0 + 0.05, X1 - 0.05, 0.06, Z1 - 0.05, steel);
   bb(misc, X1 - 0.05, 0, Z0 + 0.05, CX - 0.05, 0.06, CZ1 - 0.05, steel);                               // recessed base shadow
-  const seatsZ = [Z0 + 0.22, 2.75, 3.79, 4.83];
-  for (let i = 0; i < 4; i++) {
-    const z0 = seatsZ[i], z1 = i < 3 ? seatsZ[i + 1] : Z1 - 0.2;
+  const sz = (Z1 - 0.2 - (Z0 + 0.22)) / 3;
+  for (let i = 0; i < 3; i++) {
+    const z0 = Z0 + 0.22 + i * sz, z1 = z0 + sz;
     const c = rbox(X1 - X0 - 0.24, 0.22, z1 - z0 - 0.02, 0.1, leather, (X0 + X1) / 2 + 0.1, 0.42, (z0 + z1) / 2, sofa);
     c.rotation.z = 0.02 * (rnd() - 0.5);
     const bk = rbox(0.28, 0.5, z1 - z0 - 0.03, 0.13, leather, X0 + 0.17, 0.72, (z0 + z1) / 2, sofa); bk.rotation.z = -0.16;
@@ -351,10 +352,10 @@ const sofa = new THREE.Group(); scene.add(sofa);
   rbox(0.22, 0.58, CZ1 - Z0, 0.08, leather, CX - 0.09, 0.38, (Z0 + CZ1) / 2, sofa);                    // arm at the chaise end
   // cushions
   const cush = (mat: THREE.Material, x: number, z: number, ry: number, rx = 0) => { const c = rbox(0.48, 0.46, 0.15, 0.07, mat, x, 0.78, z, sofa); c.rotation.set(rx, ry, 0, 'YXZ'); c.scale.set(1, 1, 1 + rnd() * 0.15); };
-  cush(velvetCamel, 1.0, 2.15, Math.PI / 4, -0.2);
-  cush(velvetRust, 1.02, 3.1, Math.PI / 2 - 0.15, -0.25);
-  cush(velvetSage, 1.0, 4.9, Math.PI / 2 + 0.1, -0.22);
-  cush(velvetRust, 2.45, 2.05, 0.08, -0.25);
+  cush(velvetCamel, 1.0, Z0 + 0.43, Math.PI / 4, -0.2);
+  cush(velvetRust, 1.02, 2.75, Math.PI / 2 - 0.15, -0.25);
+  cush(velvetSage, 1.0, 3.95, Math.PI / 2 + 0.1, -0.22);
+  cush(velvetRust, 2.2, Z0 + 0.33, 0.08, -0.25);
   // knitted throw over the south arm: a sheet bent over the arm and falling to the floor
   const len = 1.5, wid = 0.95, seg = 60;
   const g = new THREE.PlaneGeometry(wid, len, 16, seg); const p = g.attributes.position as THREE.BufferAttribute;
@@ -376,9 +377,9 @@ const sofa = new THREE.Group(); scene.add(sofa);
 }
 
 // rug, coffee table, things on it
-m(new RoundedBoxGeometry(3.1, 0.03, 3.4, 2, 0.01), rugMat, 3.45, 0.015, 4.45, false);
+m(new RoundedBoxGeometry(2.6, 0.03, 2.7, 2, 0.01), rugMat, 2.9, 0.015, 3.35, false);
 {
-  const tx = 2.95, tz = 4.35;
+  const tx = 2.55, tz = 3.35;
   rbox(1.5, 0.06, 0.85, 0.012, darkWood, tx, 0.4, tz);
   for (const [dx, dz] of [[-0.7, -0.38], [0.7, -0.38], [-0.7, 0.38], [0.7, 0.38]]) bb(misc, tx + dx - 0.02, 0, tz + dz - 0.02, tx + dx + 0.02, 0.37, tz + dz + 0.02, steel);
   bb(misc, tx - 0.66, 0.14, tz - 0.36, tx + 0.66, 0.16, tz + 0.36, darkWood);
@@ -392,28 +393,28 @@ m(new RoundedBoxGeometry(3.1, 0.03, 3.4, 2, 0.01), rugMat, 3.45, 0.015, 4.45, fa
 }
 // low black sideboard on the brick wall with a warm strip under it, open shelves and a mirror above
 {
-  bb(misc, W - 0.46, 0.12, 1.3, W - 0.01, 0.78, 5.2, steel);
-  rbox(0.5, 0.04, 3.95, 0.01, wood, W - 0.25, 0.8, 3.25);
-  bb(misc, W - 0.42, 0.115, 1.32, W - 0.4, 0.12, 5.18, warmGlow);
-  for (const z of [2.6, 3.9]) bb(misc, W - 0.465, 0.15, z - 0.003, W - 0.455, 0.75, z + 0.003, new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.5 }));
+  bb(misc, W - 0.46, 0.12, 1.1, W - 0.01, 0.78, 4.3, steel);
+  rbox(0.5, 0.04, 3.25, 0.01, wood, W - 0.25, 0.8, 2.7);
+  bb(misc, W - 0.42, 0.115, 1.12, W - 0.4, 0.12, 4.28, warmGlow);
+  for (const z of [2.15, 3.25]) bb(misc, W - 0.465, 0.15, z - 0.003, W - 0.455, 0.75, z + 0.003, new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.5 }));
   for (const y of [1.75, 2.35]) { rbox(0.3, 0.045, 1.9, 0.008, wood, W - 0.15, y, 2.4); bb(misc, W - 0.3, y - 0.05, 1.7, W - 0.02, y - 0.022, 1.72, steel); bb(misc, W - 0.3, y - 0.05, 3.1, W - 0.02, y - 0.022, 3.12, steel); }
   bb(misc, W - 0.09, 1.73, 1.5, W - 0.08, 1.735, 3.3, warmGlow);
   // things on the shelves and sideboard
-  const vases = [[W - 0.15, 1.85, 1.7, 0.06, 0.18, ceramic], [W - 0.15, 1.82, 2.3, 0.05, 0.12, potMat], [W - 0.15, 2.45, 2.0, 0.07, 0.16, ceramic], [W - 0.25, 0.92, 4.7, 0.09, 0.22, potMat], [W - 0.2, 0.9, 1.8, 0.07, 0.18, ceramic]] as const;
+  const vases = [[W - 0.15, 1.85, 1.7, 0.06, 0.18, ceramic], [W - 0.15, 1.82, 2.3, 0.05, 0.12, potMat], [W - 0.15, 2.45, 2.0, 0.07, 0.16, ceramic], [W - 0.25, 0.92, 3.95, 0.09, 0.22, potMat], [W - 0.2, 0.9, 1.8, 0.07, 0.18, ceramic]] as const;
   for (const [x, y, z, r, h, mat] of vases) m(new THREE.CylinderGeometry(r * 0.8, r, h, 24), mat as THREE.Material, x, y + h / 2 - 0.08, z);
   for (let i = 0; i < 7; i++) bb(misc, W - 0.25, 2.375, 2.6 + i * 0.045, W - 0.07, 2.375 + 0.2 + rnd() * 0.06, 2.64 + i * 0.045, new THREE.MeshStandardMaterial({ color: pick([0x31413c, 0xa8936c, 0x6b2c24, 0x1f2a3a, 0xc8bfae]), roughness: 0.85 }));
   // a framed print leaning on the sideboard (green mount, like the post) and a mirror
-  bb(misc, W - 0.12, 0.82, 3.4, W - 0.09, 1.75, 4.25, new THREE.MeshStandardMaterial({ color: 0x2f6d3f, roughness: 0.7 }));
-  bb(misc, W - 0.125, 0.98, 3.55, W - 0.115, 1.55, 4.1, new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#d8d2c5'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 60; i++) { g.strokeStyle = pick(['#2f5f8f', '#1f7a6a', '#e0b050', '#3a8f9f']); g.lineWidth = 2 + rnd() * 5; g.beginPath(); g.moveTo(20 + rnd() * 88, 20 + rnd() * 88); g.quadraticCurveTo(rnd() * 128, rnd() * 128, 20 + rnd() * 88, 20 + rnd() * 88); g.stroke(); } }), roughness: 0.8 }));
-  bb(misc, W - 0.05, 1.25, 5.55, W - 0.01, 2.75, 6.95, steel);                 // a big dark painting: snow field at night
-  m(new THREE.PlaneGeometry(1.32, 1.42).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(256, 256, (g) => {
+  bb(misc, W - 0.12, 0.82, 2.85, W - 0.09, 1.75, 3.7, new THREE.MeshStandardMaterial({ color: 0x2f6d3f, roughness: 0.7 }));
+  bb(misc, W - 0.125, 0.98, 3.0, W - 0.115, 1.55, 3.55, new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#d8d2c5'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 60; i++) { g.strokeStyle = pick(['#2f5f8f', '#1f7a6a', '#e0b050', '#3a8f9f']); g.lineWidth = 2 + rnd() * 5; g.beginPath(); g.moveTo(20 + rnd() * 88, 20 + rnd() * 88); g.quadraticCurveTo(rnd() * 128, rnd() * 128, 20 + rnd() * 88, 20 + rnd() * 88); g.stroke(); } }), roughness: 0.8 }));
+  bb(misc, W - 0.05, 1.35, 4.55, W - 0.01, 2.55, 5.75, steel);                 // a big dark painting: snow field at night
+  m(new THREE.PlaneGeometry(1.12, 1.12).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(256, 256, (g) => {
     const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#1c2638'); gr.addColorStop(0.62, '#33415a'); gr.addColorStop(0.64, '#b9c0c8'); gr.addColorStop(1, '#8e97a3'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.25})`; g.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 3, 1 + rnd() * 2); }
     g.fillStyle = '#e8b866'; g.fillRect(170, 150, 4, 4);
-  }) }), W - 0.055, 2.0, 6.25, false);
+  }) }), W - 0.055, 1.95, 5.15, false);
 }
 // wall sconces (warm, on the brick), floor lamp by the sofa, a black dome pendant over the table
-const sconces: [number, number, number][] = [[W - 0.12, 2.75, 1.0], [W - 0.12, 2.75, 7.4]];
+const sconces: [number, number, number][] = [[W - 0.12, 2.6, 0.75], [W - 0.12, 2.6, 6.05]];
 for (const [x, y, z] of sconces) {
   bb(misc, W - 0.03, y - 0.08, z - 0.04, W, y + 0.08, z + 0.04, steel);
   m(new THREE.CylinderGeometry(0.075, 0.075, 0.12, 20, 1, true), steel, x, y, z);
@@ -421,12 +422,12 @@ for (const [x, y, z] of sconces) {
   m(new THREE.CircleGeometry(0.07, 20).rotateX(-Math.PI / 2), warmGlow, x, y + 0.059, z, false);
 }
 {
-  const fx = 0.95, fz = 6.55;
+  const fx = 0.95, fz = 5.35;
   for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.4; const leg = m(new THREE.CylinderGeometry(0.012, 0.012, 1.4, 6), darkWood, fx + Math.cos(a) * 0.17, 0.68, fz + Math.sin(a) * 0.17); leg.rotation.set(Math.sin(a) * 0.14, 0, -Math.cos(a) * 0.14); }
   m(new THREE.CylinderGeometry(0.17, 0.22, 0.3, 32, 1, true), warmShade, fx, 1.5, fz, false);
 }
-const pend = new THREE.Group(); pend.position.set(2.95, 2.55, 4.35); scene.add(pend);
-m(new THREE.CylinderGeometry(0.006, 0.006, H - 2.55, 6), steel, 0, (H - 2.55) / 2, 0, false, pend);
+const pend = new THREE.Group(); pend.position.set(2.55, 2.45, 3.35); scene.add(pend);
+m(new THREE.CylinderGeometry(0.006, 0.006, H - 2.45, 6), steel, 0, (H - 2.45) / 2, 0, false, pend);
 m(new THREE.SphereGeometry(0.3, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide }), 0, -0.25, 0, true, pend);
 m(new THREE.CircleGeometry(0.27, 32).rotateX(Math.PI / 2), warmGlow, 0, -0.24, 0, false, pend);
 
@@ -470,13 +471,13 @@ function plantTree(px: number, pz: number, height: number, potR: number, leafCou
   }
   inst.castShadow = true; inst.receiveShadow = true; scene.add(inst); leaves.push(inst);
 }
-plantTree(0.5, 0.62, 2.9, 0.27, 150, 0.32);
+plantTree(0.5, 0.6, 2.7, 0.27, 140, 0.32);
 plantTree(W - 0.45, 0.55, 1.6, 0.2, 60, 0.26);              // a smaller one in the other window corner
-plantTree(BX - 0.45, BZ - 0.5, 1.5, 0.19, 55, 0.25);       // and one in the bedroom
+plantTree(BX - 0.45, L + 0.55, 1.5, 0.19, 55, 0.25);       // and one in the bedroom
 
 // ---------------------------------------------------------------- bedroom
 {
-  const bx0 = 6.75, bx1 = 8.65, bz0 = BZ - 2.2, bz1 = BZ - 0.06;
+  const bx0 = 5.45, bx1 = 7.35, bz0 = BZ - 2.2, bz1 = BZ - 0.06;
   rbox(bx1 - bx0 + 0.1, 1.15, 0.1, 0.03, darkWood, (bx0 + bx1) / 2, 0.58, bz1 - 0.02);          // headboard
   rbox(bx1 - bx0, 0.28, bz1 - bz0, 0.02, darkWood, (bx0 + bx1) / 2, 0.2, (bz0 + bz1) / 2);       // frame
   rbox(bx1 - bx0 - 0.06, 0.24, bz1 - bz0 - 0.12, 0.08, linen, (bx0 + bx1) / 2, 0.44, (bz0 + bz1) / 2 - 0.03);  // mattress
@@ -493,13 +494,13 @@ plantTree(BX - 0.45, BZ - 0.5, 1.5, 0.19, 55, 0.25);       // and one in the bed
   // a clothes rail and a bench under the window
   bb(misc, BX - 0.55, 0.38, ARCH.z0 + 0.1, BX - 0.15, 0.44, ARCH.z1 - 0.1, darkWood);
   for (const z of [ARCH.z0 + 0.15, ARCH.z1 - 0.2]) bb(misc, BX - 0.5, 0, z, BX - 0.2, 0.38, z + 0.05, steel);
-  m(new THREE.CylinderGeometry(0.012, 0.012, 1.8, 8).rotateX(Math.PI / 2), steel, 5.75, 1.75, BZ - 1.4);
-  for (const z of [BZ - 2.2, BZ - 0.6]) bb(misc, 5.74, 0, z, 5.76, 1.75, z + 0.02, steel);
-  for (let i = 0; i < 7; i++) { const c = m(new THREE.BoxGeometry(0.42, 0.85 + rnd() * 0.25, 0.04), new THREE.MeshStandardMaterial({ color: pick([0x22252a, 0xb9ae9c, 0x5b4b3c, 0x7a7f86, 0x2d3b33]), roughness: 0.95 }), 5.75, 1.25, BZ - 2.0 + i * 0.2); c.position.y = 1.72 - (c.geometry as THREE.BoxGeometry).parameters.height / 2; c.rotation.y = (rnd() - 0.5) * 0.3; }
+  m(new THREE.CylinderGeometry(0.012, 0.012, 1.8, 8).rotateX(Math.PI / 2), steel, PX + 0.55, 1.75, BZ - 1.4);
+  for (const z of [BZ - 2.2, BZ - 0.6]) bb(misc, PX + 0.54, 0, z, PX + 0.56, 1.75, z + 0.02, steel);
+  for (let i = 0; i < 7; i++) { const c = m(new THREE.BoxGeometry(0.42, 0.85 + rnd() * 0.25, 0.04), new THREE.MeshStandardMaterial({ color: pick([0x22252a, 0xb9ae9c, 0x5b4b3c, 0x7a7f86, 0x2d3b33]), roughness: 0.95 }), PX + 0.55, 1.25, BZ - 2.0 + i * 0.2); c.position.y = 1.72 - (c.geometry as THREE.BoxGeometry).parameters.height / 2; c.rotation.y = (rnd() - 0.5) * 0.3; }
 }
 // bedroom pendant
-m(new THREE.CylinderGeometry(0.006, 0.006, H - 2.9, 6), steel, 7.7, (H + 2.9) / 2, 10.6, false);
-m(new THREE.SphereGeometry(0.2, 24, 16), warmShade, 7.7, 2.8, 10.6, false);
+m(new THREE.CylinderGeometry(0.006, 0.006, H - 2.7, 6), steel, 6.4, (H + 2.7) / 2, BZ - 2.4, false);
+m(new THREE.SphereGeometry(0.2, 24, 16), warmShade, 6.4, 2.6, BZ - 2.4, false);
 
 misc.flush(scene);
 b.flush(scene);
@@ -707,13 +708,13 @@ const winB = new THREE.RectAreaLight(0x6e92ea, 1.2, ARCH.z1 - ARCH.z0, 3); winB.
 
 const WARM = 0xffb469;
 const pt = (x: number, y: number, z: number, i: number, d = 0) => { const l = new THREE.PointLight(WARM, i, d, 2); l.position.set(x, y, z); scene.add(l); return l; };
-pt(2.95, 2.1, 4.35, 9);                     // pendant over the table
-pt(0.95, 1.5, 6.55, 6);                     // floor lamp
+pt(2.55, 2.05, 3.35, 7);                     // pendant over the table
+pt(0.95, 1.5, 5.35, 5);                     // floor lamp
 for (const [x, y, z] of sconces) { pt(x - 0.12, y + 0.25, z, 2.2, 5); pt(x - 0.12, y - 0.25, z, 2.2, 5); }
-pt(W - 0.35, 0.2, 3.25, 0.9, 3);            // strip under the sideboard
-const candle = pt(2.95 + 0.45, 0.65, 4.35 + 0.18, 0.5, 3);
-pt(6.35, 0.95, BZ - 0.25, 3, 6); pt(9.05, 0.95, BZ - 0.25, 2.2, 6);   // bedside lamps
-pt(7.7, 2.6, 10.6, 3.5);                    // bedroom pendant
+pt(W - 0.35, 0.2, 2.7, 0.9, 3);            // strip under the sideboard
+const candle = pt(2.55 + 0.45, 0.65, 3.35 + 0.18, 0.5, 3);
+pt(5.05, 0.95, BZ - 0.25, 3, 6); pt(7.75, 0.95, BZ - 0.25, 2.2, 6);   // bedside lamps
+pt(6.4, 2.4, BZ - 2.4, 3);                    // bedroom pendant
 function spot(px: number, pz: number, tx: number, ty: number, tz: number, i: number, angle: number, shadow: boolean) {
   const s = new THREE.SpotLight(WARM, i, 14, angle, 0.6, 2); s.position.set(px, H - 0.5, pz); s.target.position.set(tx, ty, tz); scene.add(s.target); scene.add(s);
   if (shadow) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02; }
@@ -723,27 +724,27 @@ function spot(px: number, pz: number, tx: number, ty: number, tz: number, i: num
   return s;
 }
 // track rails under two beams, heads aimed at the sofa, the table, and grazing the brick
-for (const z of [2.15, 4.3]) bb(misc, 0.5, H - 0.47, z - 0.02, W - 0.8, H - 0.43, z + 0.02, steel);
-spot(1.8, 4.3, 1.1, 0.4, 3.6, 30, 0.5, true);
-spot(3.4, 4.3, 3.0, 0.4, 4.3, 22, 0.45, false);
-spot(5.7, 2.15, W, 1.6, 2.6, 36, 0.42, true);
-spot(5.7, 4.3, W, 1.4, 4.9, 30, 0.42, false);
-spot(2.2, 2.15, 0.5, 1.2, 0.7, 26, 0.4, false);     // up into the fig tree
-spot(7.7, 12.0, 7.7, 0.5, 12.3, 18, 0.5, false);   // over the bed
+for (const z of [1.6, 3.2]) bb(misc, 0.5, H - 0.47, z - 0.02, W - 0.8, H - 0.43, z + 0.02, steel);
+spot(1.6, 3.2, 1.1, 0.4, 2.8, 18, 0.5, true);
+spot(3.0, 3.2, 2.55, 0.4, 3.35, 14, 0.45, false);
+spot(W - 0.8, 1.6, W, 1.5, 2.0, 20, 0.42, true);
+spot(W - 0.8, 3.2, W, 1.4, 4.6, 18, 0.42, false);
+spot(1.8, 1.6, 0.5, 1.0, 0.6, 14, 0.4, false);      // up into the fig tree
+spot(6.4, BZ - 1.0, 6.4, 0.5, BZ - 0.8, 12, 0.5, false);   // over the bed
 misc.flush(scene);
 
 // falling snow outside the windows (three volumes that hug the glass but never come in)
 const snowfall = [
   addSnow(scene, camera, renderer, { box: [30, 70], center: new THREE.Vector3(-16, 2, 10), height: 26, count: 26000, size: 0.03, speed: 0.9, innerRadius: 0.6, opacity: 0.9, spread: 2, fog: 0.012 }),
   addSnow(scene, camera, renderer, { box: [60, 26], center: new THREE.Vector3(10, 2, -14), height: 26, count: 18000, size: 0.03, speed: 0.9, innerRadius: 0.6, opacity: 0.9, spread: 2, fog: 0.012 }),
-  addSnow(scene, camera, renderer, { box: [12, 14], center: new THREE.Vector3(BX + 7, 2, 11), height: 20, count: 4000, size: 0.03, speed: 0.9, innerRadius: 0.6, opacity: 0.9, spread: 1, fog: 0.012 }),
+  addSnow(scene, camera, renderer, { box: [12, 14], center: new THREE.Vector3(BX + 7, 2, (L + BZ) / 2), height: 20, count: 4000, size: 0.03, speed: 0.9, innerRadius: 0.6, opacity: 0.9, spread: 1, fog: 0.012 }),
 ];
 
 // reflections: capture the finished room once into an environment map (the polished floor and the
 // leather pick up the windows and the warm lamps)
 {
   const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
-  const cc = new THREE.CubeCamera(0.1, 800, rt); cc.position.set(3.3, 1.5, 4.5); scene.add(cc);
+  const cc = new THREE.CubeCamera(0.1, 800, rt); cc.position.set(2.6, 1.5, 3.3); scene.add(cc);
   snowfall.forEach((s) => { s.points.visible = false; });
   cc.update(renderer, scene);
   snowfall.forEach((s) => { s.points.visible = !location.search.includes('nosnow'); });
