@@ -17,7 +17,8 @@ export default defineConfig({
         classic002: page('classic-002.html'),
         classic003: page('classic-003.html'),
         classic004: page('classic-004.html'),
-        classic005: page('classic-005.html')
+        classic005: page('classic-005.html'),
+        classic006: page('classic-006.html')
       }
     }
   }

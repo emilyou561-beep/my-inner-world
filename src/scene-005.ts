@@ -21,6 +21,7 @@ app.innerHTML = `
   <header><div class="eyebrow">CONCRETE WORLD / 005</div><h1>THE DRY HARBOUR</h1></header>
   <aside aria-label="Scene controls">
     <button id="prev" type="button">SCENE 004</button>
+    <button id="next" type="button">SCENE 006</button>
     <button id="first" type="button">SCENE 001</button>
     <button id="hide" type="button">HIDE UI</button>
   </aside>
@@ -513,6 +514,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 (window as unknown as { __setView: (y: number, p: number, f?: number) => void }).__setView = (y, p, f) => { yaw = y; pitch = p; camera.rotation.set(pitch, yaw, 0); if (f) { camera.fov = f; camera.updateProjectionMatrix(); } };
 document.querySelector<HTMLButtonElement>('#prev')!.addEventListener('click', () => { window.location.href = './classic-004.html'; });
+document.querySelector<HTMLButtonElement>('#next')!.addEventListener('click', () => { window.location.href = './classic-006.html'; });
 document.querySelector<HTMLButtonElement>('#first')!.addEventListener('click', () => { window.location.href = './classic-001.html'; });
 const panel = document.querySelector<HTMLElement>('aside')!;
 const show = document.querySelector<HTMLButtonElement>('#show')!;
