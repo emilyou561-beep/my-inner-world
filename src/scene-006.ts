@@ -28,7 +28,7 @@ app.innerHTML = `
   <button id="show" type="button" hidden>SHOW UI</button>`;
 
 const W = 6.6, L = 8.6, H = 5.2, T = 0.32;        // living room width, length, ceiling height, wall thickness
-const GY = -4.6;                                    // street level (the loft is on the first floor up)
+const GY = -8.6;                                    // street level: the loft is on the third floor
 const BX = 10.2, BZ = 13.4, CZ = 14.6;              // bedroom east wall, bedroom south wall, corridor end
 
 // ---------------------------------------------------------------- renderer
@@ -125,7 +125,7 @@ const ceilingMat = new THREE.MeshStandardMaterial({ map: cDiff, normalMap: cNor,
 const floorDiff = canvasTex(1024, 1024, (g) => {
   g.fillStyle = '#9d9a95'; g.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i < 120; i++) { const x = rnd() * 1024, y = rnd() * 1024, r = 60 + rnd() * 220; const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, `rgba(${rnd() < 0.5 ? '120,116,110' : '178,175,170'},${0.12 + rnd() * 0.14})`); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  noise(g, 1024, 1024, 26000, '70,68,64', 0.15, 0.45, 1, 2.5); noise(g, 1024, 1024, 9000, '220,218,212', 0.2, 0.5, 1, 2);
+  noise(g, 1024, 1024, 26000, '70,68,64', 0.05, 0.18, 1, 2); noise(g, 1024, 1024, 9000, '220,218,212', 0.2, 0.5, 1, 2);
   g.strokeStyle = 'rgba(60,58,55,0.35)'; g.lineWidth = 1.5;                       // a hairline crack
   g.beginPath(); let cx = 100, cy = 300; g.moveTo(cx, cy); for (let i = 0; i < 40; i++) { cx += 12 + rnd() * 10; cy += (rnd() - 0.45) * 14; g.lineTo(cx, cy); } g.stroke();
 });
@@ -151,7 +151,16 @@ const leatherMap = canvasTex(512, 512, (g) => {
   g.fillStyle = '#6e4628'; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 60; i++) { const rg = g.createRadialGradient(rnd() * 512, rnd() * 512, 0, rnd() * 512, rnd() * 512, 60 + rnd() * 120); rg.addColorStop(0, `rgba(${rnd() < 0.5 ? '150,90,50' : '60,30,15'},0.25)`); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 512, 512); }
 });
-const leather = new THREE.MeshStandardMaterial({ map: leatherMap, bumpMap: leatherBump, bumpScale: 1.2, roughness: 0.5, color: 0xffffff });
+void leatherMap; void leatherBump;
+// white boucle: tiny loops of yarn (bump + speckle) and a soft fabric sheen at grazing angles
+const boucleBump = canvasTex(512, 512, (g) => {
+  g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { const v = 150 + Math.floor(rnd() * 105); g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + rnd() * 1.5; g.beginPath(); g.arc(rnd() * 512, rnd() * 512, 1.5 + rnd() * 3, 0, Math.PI * 2); g.stroke(); }
+}, false);
+boucleBump.repeat.set(5, 5);
+const boucleMap = canvasTex(512, 512, (g) => { g.fillStyle = '#efebe4'; g.fillRect(0, 0, 512, 512); noise(g, 512, 512, 30000, '205,198,186', 0.2, 0.6, 1, 3); noise(g, 512, 512, 15000, '255,255,252', 0.3, 0.7, 1, 2); });
+boucleMap.repeat.set(5, 5);
+const leather = new THREE.MeshPhysicalMaterial({ map: boucleMap, bumpMap: boucleBump, bumpScale: 3.5, roughness: 1, color: 0xffffff, sheen: 1, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.75 });
 const knitBump = canvasTex(256, 256, (g) => {
   g.fillStyle = '#404040'; g.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 16) for (let x = 0; x < 256; x += 16) {
@@ -161,6 +170,7 @@ const knitBump = canvasTex(256, 256, (g) => {
 knitBump.repeat.set(6, 6);
 const knit = new THREE.MeshStandardMaterial({ color: 0xe6dccb, roughness: 0.95, bumpMap: knitBump, bumpScale: 1.2 });
 const velvetRust = new THREE.MeshStandardMaterial({ color: 0x9a4a22, roughness: 0.8 });
+const velvetCamel = new THREE.MeshStandardMaterial({ color: 0xa57a4c, roughness: 0.85 });
 const velvetSage = new THREE.MeshStandardMaterial({ color: 0x6f7a5e, roughness: 0.85 });
 const linen = new THREE.MeshStandardMaterial({ color: 0xd9d2c6, roughness: 0.95 });
 const linenGrey = new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.95 });
@@ -324,13 +334,14 @@ const sofa = new THREE.Group(); scene.add(sofa);
   const X0 = 0.7, X1 = 1.72, Z0 = 1.72, Z1 = 5.95, CX = 3.55, CZ1 = 2.78;
   rbox(X1 - X0, 0.26, Z1 - Z0, 0.04, leather, (X0 + X1) / 2, 0.19, (Z0 + Z1) / 2, sofa);              // plinth
   rbox(CX - X1 + 0.02, 0.26, CZ1 - Z0, 0.04, leather, (X1 + CX) / 2, 0.19, (Z0 + CZ1) / 2, sofa);
-  bb(misc, X0 + 0.05, 0, Z0 + 0.05, CX - 0.05, 0.06, Z1 - 0.05, steel);                               // recessed base shadow
+  bb(misc, X0 + 0.05, 0, Z0 + 0.05, X1 - 0.05, 0.06, Z1 - 0.05, steel);
+  bb(misc, X1 - 0.05, 0, Z0 + 0.05, CX - 0.05, 0.06, CZ1 - 0.05, steel);                               // recessed base shadow
   const seatsZ = [Z0 + 0.22, 2.75, 3.79, 4.83];
   for (let i = 0; i < 4; i++) {
     const z0 = seatsZ[i], z1 = i < 3 ? seatsZ[i + 1] : Z1 - 0.2;
-    const c = rbox(X1 - X0 - 0.24, 0.2, z1 - z0 - 0.02, 0.07, leather, (X0 + X1) / 2 + 0.1, 0.42, (z0 + z1) / 2, sofa);
+    const c = rbox(X1 - X0 - 0.24, 0.22, z1 - z0 - 0.02, 0.1, leather, (X0 + X1) / 2 + 0.1, 0.42, (z0 + z1) / 2, sofa);
     c.rotation.z = 0.02 * (rnd() - 0.5);
-    const bk = rbox(0.26, 0.5, z1 - z0 - 0.03, 0.1, leather, X0 + 0.17, 0.72, (z0 + z1) / 2, sofa); bk.rotation.z = -0.16;
+    const bk = rbox(0.28, 0.5, z1 - z0 - 0.03, 0.13, leather, X0 + 0.17, 0.72, (z0 + z1) / 2, sofa); bk.rotation.z = -0.16;
   }
   rbox(CX - X1 - 0.2, 0.2, CZ1 - Z0 - 0.24, 0.07, leather, (X1 + CX) / 2 - 0.08, 0.42, (Z0 + CZ1) / 2 + 0.1, sofa);   // chaise seat
   const cb = rbox(CX - X1 + 0.15, 0.5, 0.26, 0.1, leather, (X1 + CX) / 2 - 0.1, 0.72, Z0 + 0.17, sofa); cb.rotation.x = 0.16;
@@ -340,7 +351,7 @@ const sofa = new THREE.Group(); scene.add(sofa);
   rbox(0.22, 0.58, CZ1 - Z0, 0.08, leather, CX - 0.09, 0.38, (Z0 + CZ1) / 2, sofa);                    // arm at the chaise end
   // cushions
   const cush = (mat: THREE.Material, x: number, z: number, ry: number, rx = 0) => { const c = rbox(0.48, 0.46, 0.15, 0.07, mat, x, 0.78, z, sofa); c.rotation.set(rx, ry, 0, 'YXZ'); c.scale.set(1, 1, 1 + rnd() * 0.15); };
-  cush(knit, 1.0, 2.15, Math.PI / 4, -0.2);
+  cush(velvetCamel, 1.0, 2.15, Math.PI / 4, -0.2);
   cush(velvetRust, 1.02, 3.1, Math.PI / 2 - 0.15, -0.25);
   cush(velvetSage, 1.0, 4.9, Math.PI / 2 + 0.1, -0.22);
   cush(velvetRust, 2.45, 2.05, 0.08, -0.25);
@@ -357,10 +368,10 @@ const sofa = new THREE.Group(); scene.add(sofa);
     const u = p.getX(i), s = (p.getY(i) + len / 2);
     const [zz, yy] = path(s);
     const wr = Math.sin(u * 9 + s * 3) * 0.015 + Math.sin(u * 23) * 0.006;
-    p.setXYZ(i, (X0 + X1) / 2 + 0.05 + u, Math.max(0.01, yy + wr + 0.03), zz + (s > 0.8 ? wr * 2 : 0));
+    p.setXYZ(i, (X0 + X1) / 2 + 0.05 + u, Math.max(0.01, yy + wr + 0.07), zz + (s > 0.8 ? wr * 2 : 0));
   }
   g.computeVertexNormals();
-  const throwMat = knit.clone(); throwMat.side = THREE.DoubleSide;
+  const throwMat = knit.clone(); throwMat.side = THREE.DoubleSide; throwMat.color.set(0x8c6a4e);
   m(g, throwMat, 0, 0, 0, true, sofa);
 }
 
@@ -370,7 +381,7 @@ m(new RoundedBoxGeometry(3.1, 0.03, 3.4, 2, 0.01), rugMat, 3.45, 0.015, 4.45, fa
   const tx = 2.95, tz = 4.35;
   rbox(1.5, 0.06, 0.85, 0.012, darkWood, tx, 0.4, tz);
   for (const [dx, dz] of [[-0.7, -0.38], [0.7, -0.38], [-0.7, 0.38], [0.7, 0.38]]) bb(misc, tx + dx - 0.02, 0, tz + dz - 0.02, tx + dx + 0.02, 0.37, tz + dz + 0.02, steel);
-  bb(misc, tx - 0.7, 0.1, tz - 0.4, tx + 0.7, 0.12, tz + 0.4, steel);
+  bb(misc, tx - 0.66, 0.14, tz - 0.36, tx + 0.66, 0.16, tz + 0.36, darkWood);
   const books = [0x2d3a3a, 0xc9b994, 0x7d2e22];
   books.forEach((c, i) => { const bk = rbox(0.32 - i * 0.03, 0.04, 0.24 - i * 0.01, 0.005, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), tx - 0.35, 0.455 + i * 0.042, tz + 0.1); bk.rotation.y = 0.2 - i * 0.15; });
   m(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 20), ceramic, tx + 0.25, 0.48, tz - 0.12);
