@@ -9,6 +9,7 @@ import { detailed as kitDetailed } from './kit';
 import { Decay } from './decay';
 import { rustMaterial, streakMaterial } from './rust';
 import './style.css';
+import { startAmbience, cue, level } from './sound';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root was not found.');
@@ -18,6 +19,7 @@ app.innerHTML = `
   <aside aria-label="Scene controls">
     <a class="panel-link" href="./classic-003.html">NEXT SCENE</a><a class="panel-link" href="./classic-001.html">SCENE 001</a><button id="hide" type="button">HIDE UI</button>
   </aside><button id="show" type="button" hidden>SHOW UI</button>`;
+startAmbience('002');
 
 // ---------------------------------------------------------------- renderer
 // Overcast, fully diffuse light (per the Concretecore reference): pale cyan-grey sky, no hard sun.
@@ -297,15 +299,15 @@ function updateClock(dt: number, t: number) {
   const s = clockState;
   if (t > s.next) {
     if (s.burst > 0) {                          // a run of small, nervous twitches
-      s.target = minuteBase - (Math.random() - 0.3) * 0.05; s.burst--; s.next = t + 0.05 + Math.random() * 0.09;
+      s.target = minuteBase - (Math.random() - 0.3) * 0.05; s.burst--; cue('tick', 0.5 + Math.random() * 0.5); s.next = t + 0.05 + Math.random() * 0.09;
     } else if (Math.random() < 0.35) {
       s.burst = 3 + Math.floor(Math.random() * 6); s.next = t;
     } else {                                    // try to reach the next minute, fail, fall back
-      s.target = minuteBase - (Math.PI * 2 / 60) * (0.6 + Math.random() * 0.5);
+      s.target = minuteBase - (Math.PI * 2 / 60) * (0.6 + Math.random() * 0.5); cue('clunk', 0.7 + Math.random() * 0.3);
       s.hold = t + 0.12 + Math.random() * 0.35; s.next = t + 0.6 + Math.random() * 1.6;
     }
   }
-  if (s.hold && t > s.hold) { s.target = minuteBase; s.hold = 0; }
+  if (s.hold && t > s.hold) { s.target = minuteBase; s.hold = 0; cue('clunk', 0.5); }
   // stiff, under-damped spring: overshoot and shudder on every move
   const k = 900, c = 14;
   const steps = Math.ceil(dt / 0.004);

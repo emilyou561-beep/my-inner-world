@@ -4,6 +4,7 @@ import { Batch, detailed, tex, aoComposer, v3 } from './kit';
 import { Decay } from './decay';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import './style.css';
+import { startAmbience, cue, level } from './sound';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root was not found.');
@@ -17,6 +18,7 @@ app.innerHTML = `
     <button id="hide" type="button">HIDE UI</button>
   </aside>
   <button id="show" type="button" hidden>SHOW UI</button>`;
+startAmbience('004');
 
 // ---------------------------------------------------------------- renderer: overcast, diffuse
 const SKY = new THREE.Color(0xc4cdcb);
@@ -390,6 +392,8 @@ function updateShuttle(t: number) {
   else if (p < 2 * SH.travel + SH.dwell) u = 1 - (p - SH.travel - SH.dwell) / SH.travel;
   else u = 0;
   const e = u * u * (3 - 2 * u);                                          // ease in and out of the platforms
+  const moving = p < SH.travel || (p >= SH.travel + SH.dwell && p < 2 * SH.travel + SH.dwell);
+  level('shuttle', moving ? 4 * u * (1 - u) : 0);                         // loudest mid-span
   const a = SH.a0 + (SH.a1 - SH.a0) * e;
   shuttle.position.set(Math.sin(a) * 80, 150 - 3.7 - 5.5 * 1.5, -Math.cos(a) * 80);
   shuttle.rotation.y = -a;

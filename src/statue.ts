@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cue } from './sound';
 
 // An original colossal stone bust: a serene, closed-eyed face with long ear lobes, a top-knot and a
 // plain diadem, broken off below the chest. Modelled as a signed distance field (smoothly blended
@@ -200,7 +201,7 @@ export function buildStatue(scale: number, envMap?: THREE.Texture): Statue {
     group,
     update(t: number) {
       // every 40-70 s the eyes open very slowly, stay open, and close again
-      if (t > next) { start = t; next = t + 40 + Math.random() * 30; }
+      if (t > next) { start = t; next = t + 40 + Math.random() * 30; cue('stone'); }
       const p = (t - start) / 14;               // 14 s cycle: 4 s opening, 6 s open, 4 s closing
       let open = 0;
       if (p >= 0 && p < 1) { const s = p * 14; open = s < 4 ? s / 4 : s < 10 ? 1 : 1 - (s - 10) / 4; open = open * open * (3 - 2 * open); }

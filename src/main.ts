@@ -8,6 +8,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Batch, detailed, tex, aoComposer } from './kit';
 import './style.css';
+import { startAmbience, cue, level } from './sound';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root was not found.');
@@ -21,6 +22,7 @@ app.innerHTML = `
   </aside>
   <button id="show" type="button" hidden>SHOW UI</button>
 `;
+startAmbience('001');
 
 const scene = new THREE.Scene();
 const background = new THREE.Color(0x858b8b);

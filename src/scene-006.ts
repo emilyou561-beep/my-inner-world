@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Batch, tex, aoComposer } from './kit';
 import { addSnow } from './snow';
 import './style.css';
+import { startAmbience, cue, level } from './sound';
 
 // Scene 006: THE BLUE HOUR.
 // A loft in an old brick mill, one floor above a snowy street. Floor-to-ceiling steel windows wrap
@@ -26,6 +27,7 @@ app.innerHTML = `
     <button id="hide" type="button">HIDE UI</button>
   </aside>
   <button id="show" type="button" hidden>SHOW UI</button>`;
+startAmbience('006');
 
 const W = 5.2, L = 6.4, H = 3.9, T = 0.32;        // living room width, length, ceiling height, wall thickness
 const WEST_LEN = 3.9;                              // the west windows (three bays), brick beyond

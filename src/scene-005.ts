@@ -5,6 +5,7 @@ import { Decay } from './decay';
 import { rustMaterial } from './rust';
 import { buildStatue, chain } from './statue';
 import './style.css';
+import { startAmbience, cue, level } from './sound';
 
 // Scene 005: THE DRY HARBOUR.
 // You stand on an old tiled footbridge over a drained canal. Grounded ships rust in the mud between
@@ -26,6 +27,7 @@ app.innerHTML = `
     <button id="hide" type="button">HIDE UI</button>
   </aside>
   <button id="show" type="button" hidden>SHOW UI</button>`;
+startAmbience('005');
 
 // ---------------------------------------------------------------- renderer: overcast grey-green
 const SKY = new THREE.Color(0x9da79f);

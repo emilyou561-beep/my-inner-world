@@ -4,6 +4,7 @@ import { Batch, detailed, aoComposer, v3 } from './kit';
 import { Decay } from './decay';
 import { rustMaterial } from './rust';
 import './style.css';
+import { startAmbience, cue, level } from './sound';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('App root was not found.');
@@ -17,6 +18,7 @@ app.innerHTML = `
     <button id="hide" type="button">HIDE UI</button>
   </aside>
   <button id="show" type="button" hidden>SHOW UI</button>`;
+startAmbience('003');
 
 // ---------- renderer / camera ----------
 const scene = new THREE.Scene();
@@ -207,10 +209,10 @@ const wheelState = { a: 0, v: 0, base: 0, target: 0, next: 1.5, hold: 0, burst: 
 function updateWheel(dt: number, t: number) {
   const s = wheelState, TOOTH = (Math.PI * 2) / 36;
   if (t > s.next) {
-    if (s.burst > 0) { s.target = s.base - (Math.random() - 0.25) * 0.03; s.burst--; s.next = t + 0.06 + Math.random() * 0.1; }
+    if (s.burst > 0) { s.target = s.base - (Math.random() - 0.25) * 0.03; s.burst--; cue('tick', 0.5 + Math.random() * 0.5); s.next = t + 0.06 + Math.random() * 0.1; }
     else if (Math.random() < 0.3) { s.burst = 3 + Math.floor(Math.random() * 5); s.next = t; }
-    else if (Math.random() < 0.15) { s.base -= TOOTH; s.target = s.base - 0.02; s.next = t + 1.2 + Math.random() * 2; }   // grinds one tooth on
-    else { s.target = s.base - TOOTH * (0.5 + Math.random() * 0.4); s.hold = t + 0.15 + Math.random() * 0.4; s.next = t + 0.8 + Math.random() * 1.8; }
+    else if (Math.random() < 0.15) { s.base -= TOOTH; s.target = s.base - 0.02; cue('grind'); s.next = t + 1.2 + Math.random() * 2; }   // grinds one tooth on
+    else { cue('clunk', 0.7 + Math.random() * 0.3); s.target = s.base - TOOTH * (0.5 + Math.random() * 0.4); s.hold = t + 0.15 + Math.random() * 0.4; s.next = t + 0.8 + Math.random() * 1.8; }
   }
   if (s.hold && t > s.hold) { s.target = s.base; s.hold = 0; }
   const k = 520, c = 9, n = Math.ceil(dt / 0.004);

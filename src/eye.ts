@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cue } from './sound';
 
 // A giant mechanical eye set into the ring gate of Scene 001.
 // The eyeball darts between look targets (often straight at the viewer) and two steel lid shells
@@ -110,7 +111,7 @@ export function addEye(scene: THREE.Scene, opts: { center: THREE.Vector3; radius
       ball.rotation.set(-look.y + Math.sin(t * 23) * tremor, look.x + Math.sin(t * 17.3) * tremor, 0);
 
       // blink
-      if (t > nextBlink) { blinkStart = t; doubleBlink = Math.random() < 0.2; nextBlink = t + 2.5 + Math.random() * 4.5; }
+      if (t > nextBlink) { cue('blink'); blinkStart = t; doubleBlink = Math.random() < 0.2; nextBlink = t + 2.5 + Math.random() * 4.5; }
       let close = 0; // 0 open .. 1 shut
       const p = (t - blinkStart) / BLINK;
       if (p >= 0 && p < 1) close = Math.sin(p * Math.PI) ** 0.7;
